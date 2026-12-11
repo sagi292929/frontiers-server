@@ -6,13 +6,33 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+var allowedOrigins = new List<string>();
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddCors(options => options.AddPolicy("LocalSwagger", policy =>
-        policy.WithOrigins("http://localhost:8080")
-            .WithMethods("GET", "POST", "DELETE")
-            .AllowAnyHeader()));
+    allowedOrigins.Add("http://localhost:8080");
+    allowedOrigins.Add("http://localhost:5173");
 }
+
+var clientOrigin = builder.Configuration["Cors:ClientOrigin"];
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    if (!Uri.TryCreate(clientOrigin, UriKind.Absolute, out var originUri)
+        || (originUri.Scheme != Uri.UriSchemeHttp && originUri.Scheme != Uri.UriSchemeHttps)
+        || !string.IsNullOrEmpty(originUri.UserInfo)
+        || originUri.AbsolutePath != "/"
+        || !string.IsNullOrEmpty(originUri.Query)
+        || !string.IsNullOrEmpty(originUri.Fragment))
+    {
+        throw new InvalidOperationException("Cors:ClientOrigin must be an HTTP or HTTPS origin without a path, query, or fragment.");
+    }
+
+    allowedOrigins.Add(originUri.GetLeftPart(UriPartial.Authority));
+}
+
+builder.Services.AddCors(options => options.AddPolicy("Client", policy =>
+    policy.WithOrigins(allowedOrigins.ToArray())
+        .WithMethods("GET", "POST", "DELETE", "OPTIONS")
+        .WithHeaders("Content-Type", "Accept")));
 
 var app = builder.Build();
 
@@ -24,13 +44,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseCors("LocalSwagger");
-}
+app.UseCors("Client");
 
 app.UseAuthorization();
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 
 app.Run();

@@ -74,21 +74,16 @@ public sealed class ZonesController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        var deletedIds = new List<string>();
+        string[] deletedIds;
         lock (ZonesLock)
         {
-            foreach (var id in request.ZoneIds)
-            {
-                var index = MockZones.FindIndex(zone => zone.Id == id);
-                if (index >= 0)
-                {
-                    deletedIds.Add(MockZones[index].Id);
-                    MockZones.RemoveAt(index);
-                }
-            }
+            deletedIds = request.ZoneIds
+                .Distinct()
+                .Where(id => MockZones.Exists(zone => zone.Id == id))
+                .ToArray();
         }
 
-        return Ok(new DeleteZonesResponse(true, deletedIds.ToArray()));
+        return Ok(new DeleteZonesResponse(true, deletedIds));
     }
 }
 
