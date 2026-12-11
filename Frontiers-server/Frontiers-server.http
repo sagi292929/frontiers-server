@@ -9,3 +9,35 @@ GET {{Frontiers_server_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+GET {{Frontiers_server_HostAddress}}/api/zones
+Accept: application/json
+
+###
+
+POST {{Frontiers_server_HostAddress}}/api/zones
+Content-Type: application/json
+
+{
+  "zones": [
+    {
+      "id": "draft-1ddcf2f94e590e3476b568df71eda713",
+      "positions": [
+        { "lat": 32.39184193682665, "lng": 35.20392452623622 },
+        { "lat": 32.35241296839653, "lng": 35.43202736570941 },
+        { "lat": 32.0945428212361, "lng": 35.32759474040842 }
+      ]
+    }
+  ]
+}
+
+###
+
+DELETE {{Frontiers_server_HostAddress}}/api/zones
+Content-Type: application/json
+
+{
+  "zoneIds": ["zone-mock-2"]
+}
+
+###
