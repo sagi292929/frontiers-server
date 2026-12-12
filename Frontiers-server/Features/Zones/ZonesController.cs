@@ -45,7 +45,7 @@ public sealed class ZonesController : ControllerBase
     {
         lock (ZonesLock)
         {
-            return Ok(new ZonesResponse(MockZones.ToArray()));
+            return Ok(new ZonesResponse([.. MockZones]));
         }
     }
 
@@ -77,10 +77,12 @@ public sealed class ZonesController : ControllerBase
         string[] deletedIds;
         lock (ZonesLock)
         {
-            deletedIds = request.ZoneIds
-                .Distinct()
-                .Where(id => MockZones.Exists(zone => zone.Id == id))
-                .ToArray();
+            deletedIds =
+            [
+                .. request.ZoneIds
+                    .Distinct()
+                    .Where(id => MockZones.Exists(zone => zone.Id == id))
+            ];
         }
 
         return Ok(new DeleteZonesResponse(true, deletedIds));
