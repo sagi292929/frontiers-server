@@ -6,7 +6,7 @@ namespace Frontiers_server.Infrastructure.Mongo;
 public sealed class MongoInitializer : IHostedService
 {
     private const int MaxAttempts = 5;
-    private const string DatabaseName = "FrontiersDb";
+    internal const string DatabaseName = "FrontiersDb";
     private static readonly string[] RequiredCollectionNames = ["MarkersCollection", "ZonesCollection"];
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
@@ -14,16 +14,10 @@ public sealed class MongoInitializer : IHostedService
     private readonly IMongoDatabase _adminDatabase;
     private readonly ILogger<MongoInitializer> _logger;
 
-    public MongoInitializer(IConfiguration configuration, ILogger<MongoInitializer> logger)
+    public MongoInitializer(IMongoClient client, ILogger<MongoInitializer> logger)
     {
-        var connectionString = configuration.GetConnectionString("MongoDb");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'MongoDb' is not configured.");
-        }
-
-        _client = new MongoClient(connectionString);
-        _adminDatabase = _client.GetDatabase("admin");
+        _client = client;
+        _adminDatabase = client.GetDatabase("admin");
         _logger = logger;
     }
 

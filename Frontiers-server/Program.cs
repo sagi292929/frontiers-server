@@ -1,9 +1,24 @@
+using Frontiers_server.Infrastructure.Mongo;
+using MongoDB.Driver;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
-builder.Services.AddHostedService<Frontiers_server.Infrastructure.Mongo.MongoInitializer>();
+builder.Services.AddSingleton<IMongoClient>(services =>
+{
+    var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString("MongoDb");
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException("Connection string 'MongoDb' is not configured.");
+    }
+
+    return new MongoClient(connectionString);
+});
+builder.Services.AddSingleton<IMongoDatabase>(services =>
+    services.GetRequiredService<IMongoClient>().GetDatabase(MongoInitializer.DatabaseName));
+builder.Services.AddHostedService<MongoInitializer>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

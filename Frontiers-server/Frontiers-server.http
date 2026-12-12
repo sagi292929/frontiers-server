@@ -15,11 +15,20 @@ Accept: application/json
 
 ###
 
+# Returns all ZonesCollection documents as { "zones": [...] }.
+# Zones match the save shape: id and positions containing lat/lng; no color field.
 GET {{Frontiers_server_HostAddress}}/api/zones
 Accept: application/json
 
 ###
 
+# Returns all MarkersCollection documents as { "markers": [...] }.
+GET {{Frontiers_server_HostAddress}}/api/markers
+Accept: application/json
+
+###
+
+# Inserts each zone into FrontiersDb.ZonesCollection. Use new IDs when repeating.
 POST {{Frontiers_server_HostAddress}}/api/zones
 Content-Type: application/json
 
@@ -38,11 +47,46 @@ Content-Type: application/json
 
 ###
 
+# Deletes matching zones from ZonesCollection and returns only IDs actually deleted.
 DELETE {{Frontiers_server_HostAddress}}/api/zones
 Content-Type: application/json
 
 {
-  "zoneIds": ["zone-mock-2"]
+  "zoneIds": ["draft-1ddcf2f94e590e3476b568df71eda713"]
+}
+
+###
+
+# Inserts each marker into FrontiersDb.MarkersCollection. Use new IDs when repeating.
+# Saves are sequential: if a write fails, earlier inserts remain and the request fails.
+POST {{Frontiers_server_HostAddress}}/api/markers
+Content-Type: application/json
+
+{
+  "markers": [
+    {
+      "id": "marker-save-example-1",
+      "position": { "lat": 32.37749, "lng": 34.94502 },
+      "file_id": 1,
+      "isStandard": true
+    },
+    {
+      "id": "marker-save-example-2",
+      "position": { "lat": 32.40763, "lng": 35.02192 },
+      "file_id": 2,
+      "isStandard": false
+    }
+  ]
+}
+
+###
+
+# Deletes matching markers from MarkersCollection and returns only IDs actually deleted.
+DELETE {{Frontiers_server_HostAddress}}/api/markers
+Content-Type: application/json
+
+{
+  "markerIds": ["marker-save-example-1"]
 }
 
 ###

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Driver;
 
 namespace Frontiers_server.Features.Markers;
 
@@ -6,33 +7,41 @@ namespace Frontiers_server.Features.Markers;
 [Route("api/markers")]
 public sealed class MarkersController : ControllerBase
 {
-    private static readonly Lock MarkersLock = new();
-    private static readonly List<Marker> MockMarkers =
-    [
-        new Marker("84fb3073d7bda2a002f196007fb4ea1d", new MarkerPosition(32.37749, 34.94502), 1, true),
-        new Marker("marker-mock-2", new MarkerPosition(32.40763, 35.02192), 2, true),
-        new Marker("marker-mock-3", new MarkerPosition(32.3914, 35.25262), 3, true)
-    ];
+    private readonly IMongoCollection<SaveMarker> _markersCollection;
+
+    public MarkersController(IMongoDatabase database)
+    {
+        _markersCollection = database.GetCollection<SaveMarker>("MarkersCollection");
+    }
 
     [HttpGet]
     [ProducesResponseType<MarkersResponse>(StatusCodes.Status200OK)]
-    public ActionResult<MarkersResponse> GetMarkers()
+    public async Task<ActionResult<MarkersResponse>> GetMarkers(CancellationToken cancellationToken)
     {
-        lock (MarkersLock)
-        {
-            return Ok(new MarkersResponse([.. MockMarkers]));
-        }
+        var markers = await _markersCollection.Find(FilterDefinition<SaveMarker>.Empty)
+            .ToListAsync(cancellationToken);
+
+        return Ok(new MarkersResponse([
+            .. markers.Select(marker => new Marker(marker.Id, marker.Position, marker.FileId, marker.IsStandard))
+        ]));
     }
 
     [HttpPost]
     [ProducesResponseType<SaveMarkersResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public ActionResult<SaveMarkersResponse> SaveMarkers(SaveMarkersRequest request)
+    public async Task<ActionResult<SaveMarkersResponse>> SaveMarkers(
+        SaveMarkersRequest request,
+        CancellationToken cancellationToken)
     {
         if (request.Markers.Any(marker => marker is null || marker.Position is null))
         {
             ModelState.AddModelError(nameof(request.Markers), "Markers and positions must not contain null entries.");
             return ValidationProblem(ModelState);
+        }
+
+        foreach (var marker in request.Markers)
+        {
+            await _markersCollection.InsertOneAsync(marker, cancellationToken: cancellationToken);
         }
 
         return Ok(new SaveMarkersResponse(true, request.Markers.Length));
@@ -41,7 +50,9 @@ public sealed class MarkersController : ControllerBase
     [HttpDelete]
     [ProducesResponseType<DeleteMarkersResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public ActionResult<DeleteMarkersResponse> DeleteMarkers(DeleteMarkersRequest request)
+    public async Task<ActionResult<DeleteMarkersResponse>> DeleteMarkers(
+        DeleteMarkersRequest request,
+        CancellationToken cancellationToken)
     {
         if (request.MarkerIds.Any(string.IsNullOrWhiteSpace))
         {
@@ -49,18 +60,19 @@ public sealed class MarkersController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        string[] deletedIds;
-        lock (MarkersLock)
+        var deletedIds = new List<string>();
+        foreach (var id in request.MarkerIds.Distinct(StringComparer.Ordinal))
         {
-            deletedIds =
-            [
-                .. request.MarkerIds
-                    .Distinct()
-                    .Where(id => MockMarkers.Exists(marker => marker.Id == id))
-            ];
-            MockMarkers.RemoveAll(marker => deletedIds.Contains(marker.Id));
+            var result = await _markersCollection.DeleteOneAsync(
+                marker => marker.Id == id,
+                cancellationToken);
+
+            if (result.DeletedCount > 0)
+            {
+                deletedIds.Add(id);
+            }
         }
 
-        return Ok(new DeleteMarkersResponse(true, deletedIds));
+        return Ok(new DeleteMarkersResponse(true, [.. deletedIds]));
     }
 }
