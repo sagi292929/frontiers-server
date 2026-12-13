@@ -9,7 +9,9 @@ Frontiers Server is an ASP.NET Core REST API backed by MongoDB. It stores and se
 - No manual database or collection creation is needed.
 - The .NET 11 SDK is required to build and run the server.
 
-The server connects to MongoDB at `mongodb://localhost:27017` by default. On startup, it checks that MongoDB is available and creates the `FrontiersDb` database collections (`MarkersCollection` and `ZonesCollection`) if they do not already exist. Compass can be used to view the data; it is not the database server itself.
+The server connects to MongoDB at `mongodb://localhost:27017` by default. On startup, 
+it checks that MongoDB is available and creates the `FrontiersDb` database collections (`MarkersCollection` and `ZonesCollection`) 
+if they do not already exist. Compass can be used to view the data; it is not the database server itself.
 
 ## Run the server
 
@@ -17,7 +19,7 @@ From the repository root:
 
 ```sh
 cd Frontiers-server
-dotnet run
+dotnet run --launch-profile http
 ```
 
 The HTTP launch profile listens at `http://localhost:5099`; the HTTPS profile also listens at `https://localhost:7063`. The server enables OpenAPI in the Development environment at `/openapi/v1.json`.
